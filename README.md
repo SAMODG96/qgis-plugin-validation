@@ -19,4 +19,6 @@ Copier ce dossier dans `~/.claude/skills/qgis-plugin-validation/`.
 
 Règles lues le 8 décembre 2026 sur les pages officielles. Elles évoluent : relire les pages citées en cas de doute.
 
-World Geomatic Solution (Ouedraogo Salam)
+## Auteur
+World Geomatic Solution (Ouedraogo Salam)  
+Contact : worldgeomaticsolutions@gmail.com

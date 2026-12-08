@@ -23,6 +23,15 @@ Les règles complètes, page par page, sont dans `references/regles_completes.md
 4. **Construis le ZIP** depuis le dépôt git, pas à la main : `scripts/construire_zip.sh` (git archive, fichiers de développement exclus par `.gitattributes`). Relance le script sur le ZIP obtenu.
 5. **Explique à l'utilisateur** comment déposer : https://plugins.qgis.org › Upload a plugin (première version), ou page du plugin › Add version (versions suivantes).
 
+## Auteur et contact des plugins
+
+Les plugins de l'utilisateur sont publiés au nom de World Geomatic Solution. Dans `metadata.txt` :
+```
+author=World Geomatic Solution (Ouedraogo Salam)
+email=worldgeomaticsolutions@gmail.com
+```
+Reprends les mêmes lignes à la fin de `about` (« Author: … », « Email: … ») et dans la section « Auteur » du README. Le script de contrôle signale un auteur ou une adresse différents (options `--auteur` et `--email` pour un autre auteur).
+
 ## Les règles qui font échouer le plus souvent
 
 - **Fichiers obligatoires** dans un dossier unique à la racine du ZIP : `metadata.txt`, `__init__.py` avec `classFactory(iface)`, `LICENSE` (exactement ce nom, sans extension, licence compatible GPL v2 ou plus).

@@ -25,6 +25,10 @@ import zipfile
 
 BLOQUANT, AVERT, INFO = "BLOQUANT", "AVERTISSEMENT", "INFO"
 
+# auteur et contact attendus par défaut (plugins World Geomatic Solution)
+AUTEUR = "World Geomatic Solution (Ouedraogo Salam)"
+EMAIL = "worldgeomaticsolutions@gmail.com"
+
 OBLIGATOIRES = ["name", "qgisMinimumVersion", "description", "about", "version", "author", "email",
                 "repository"]
 CATEGORIES = {"Raster", "Vector", "Database", "Mesh", "Web"}
@@ -217,7 +221,7 @@ def _est_binaire(chemin):
 
 
 # ------------------------------------------------------------------ metadata.txt
-def controler_metadata(dossier, r):
+def controler_metadata(dossier, r, auteur=AUTEUR, email_attendu=EMAIL):
     chemin = os.path.join(dossier, "metadata.txt")
     if not os.path.isfile(chemin):
         return {}
@@ -285,6 +289,10 @@ def controler_metadata(dossier, r):
                 "(utilisez qgisMaximumVersion=4.99).")
 
     email = val("email")
+    if auteur and val("author") and val("author") != auteur:
+        r.ajout(AVERT, "AUTEUR", "author « %s » : attendu « %s »." % (val("author"), auteur))
+    if email_attendu and email and email.lower() != email_attendu.lower():
+        r.ajout(AVERT, "AUTEUR", "email « %s » : attendu « %s »." % (email, email_attendu))
     if email and not re.match(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$", email):
         r.ajout(BLOQUANT, "EMAIL", "Adresse email invalide : %s" % email)
     for champ in ("repository", "homepage", "tracker"):
@@ -523,13 +531,15 @@ def main():
     ap.add_argument("--outils", action="store_true", help="lancer Bandit, detect-secrets et flake8")
     ap.add_argument("--venv", help="environnement virtuel où sont installés les outils")
     ap.add_argument("--json", action="store_true", help="sortie JSON")
+    ap.add_argument("--auteur", default=AUTEUR, help="auteur attendu (vide : pas de contrôle)")
+    ap.add_argument("--email", default=EMAIL, help="adresse attendue (vide : pas de contrôle)")
     a = ap.parse_args()
     r = Rapport()
     dossier, tmp, infos = preparer(a.cible, r)
     try:
         if dossier and os.path.isdir(dossier):
             controler_fichiers(dossier, r, infos)
-            controler_metadata(dossier, r)
+            controler_metadata(dossier, r, a.auteur, a.email)
             controler_code(dossier, r)
             if a.outils or a.venv:
                 lancer_outils(dossier, r, a.venv)
