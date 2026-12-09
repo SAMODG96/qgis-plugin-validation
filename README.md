@@ -1,5 +1,7 @@
 # qgis-plugin-validation
 
+**English edition:** branche [`english`](https://github.com/SAMODG96/qgis-plugin-validation/tree/english) (scripts `check_plugin.py` et `build_zip.sh`, règles `references/full_rules.md`).
+
 Skill Claude Code qui réunit les règles de validation du dépôt officiel des extensions QGIS (https://plugins.qgis.org) et contrôle un plugin avant son dépôt.
 
 ## Contenu
