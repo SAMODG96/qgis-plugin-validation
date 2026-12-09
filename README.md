@@ -22,3 +22,6 @@ Règles lues le 8 décembre 2026 sur les pages officielles. Elles évoluent : re
 ## Auteur
 World Geomatic Solution (Ouedraogo Salam)  
 Contact : worldgeomaticsolutions@gmail.com
+
+## Licence
+Licence MIT : voir le fichier `LICENSE`. Utilisation, modification et redistribution libres, à condition de conserver la mention de copyright.
