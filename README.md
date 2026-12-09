@@ -1,27 +1,29 @@
 # qgis-plugin-validation
 
-Skill Claude Code qui réunit les règles de validation du dépôt officiel des extensions QGIS (https://plugins.qgis.org) et contrôle un plugin avant son dépôt.
+Agent skill that gathers the validation rules of the official QGIS plugin repository (https://plugins.qgis.org) and checks a plugin before it is uploaded.
 
-## Contenu
-- `SKILL.md` : marche à suivre, règles qui font échouer le plus souvent, contrôles manuels, règles apprises sur des plugins réels.
-- `references/regles_completes.md` : toutes les règles, page par page (structure du ZIP, metadata.txt, publication, validation par les modérateurs, analyse de sécurité avec la sévérité de chaque règle, fichiers de configuration, QGIS 4, FAQ).
-- `scripts/verifier_plugin.py` : contrôle automatique d'un dossier de plugin ou d'un ZIP. Bibliothèque standard Python 3.8+ ; `--outils` (ou `--venv`) lance aussi Bandit, detect-secrets et flake8.
-- `scripts/construire_zip.sh` : ZIP de publication à partir du dépôt git (`git archive`).
+## Contents
+- `SKILL.md`: workflow, rules that most often cause a rejection, manual checks, lessons learned from real plugins.
+- `references/full_rules.md`: all the rules, page by page (ZIP structure, metadata.txt, publishing, moderator review, security scan with the severity of each rule, configuration files, QGIS 4, FAQ).
+- `scripts/check_plugin.py`: automatic check of a plugin folder or ZIP. Python 3.8+ standard library only; `--tools` (or `--venv`) also runs Bandit, detect-secrets and flake8.
+- `scripts/build_zip.sh`: release ZIP built from the git repository (`git archive`).
 
-## Utilisation du script
+## Using the script
 ```
-python3 scripts/verifier_plugin.py CHEMIN_DU_PLUGIN_OU_DU_ZIP --outils
+python3 scripts/check_plugin.py PLUGIN_FOLDER_OR_ZIP --tools
 ```
-Chaque constat est classé BLOQUANT, AVERTISSEMENT ou INFO. Le code de sortie vaut 1 s'il reste un constat bloquant.
+Each finding is classified as BLOCKING, WARNING or INFO. The exit code is 1 while a blocking finding remains.
 
-## Installation du skill
-Copier ce dossier dans `~/.claude/skills/qgis-plugin-validation/`.
+## Installing the skill
+Copy this folder to `~/.claude/skills/qgis-plugin-validation/` (Claude Code), or to the skills folder of your agent.
 
-Règles lues le 8 décembre 2026 sur les pages officielles. Elles évoluent : relire les pages citées en cas de doute.
+Rules read on 8 December 2026 from the official pages. They change over time: re-read the cited pages when in doubt.
 
-## Auteur
+## Author
 World Geomatic Solution (Ouedraogo Salam)  
-Contact : worldgeomaticsolutions@gmail.com
+Contact: worldgeomaticsolutions@gmail.com  
+Source (English edition): https://github.com/SAMODG96/qgis-plugin-validation/tree/english  
+French edition: https://github.com/SAMODG96/qgis-plugin-validation
 
 ## Licence
-Licence MIT : voir le fichier `LICENSE`. Utilisation, modification et redistribution libres, à condition de conserver la mention de copyright.
+MIT licence: see the `LICENSE` file. Free to use, modify and redistribute, provided the copyright notice is kept.

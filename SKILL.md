@@ -1,63 +1,55 @@
 ---
 name: qgis-plugin-validation
-description: Règles de validation du dépôt officiel des extensions QGIS (plugins.qgis.org) et contrôle automatique d'un plugin avant dépôt. À utiliser dès qu'il s'agit de préparer, publier, mettre à jour ou corriger un plugin QGIS pour le dépôt officiel : metadata.txt (champs obligatoires, description en anglais, icône, version), LICENSE, ZIP de publication, analyse de sécurité (Bandit, detect-secrets, flake8, fichiers suspects), version « Blocked », compatibilité « QGIS 4 Ready », règles des modérateurs. Aussi quand l'utilisateur demande si son plugin « respecte les règles de QGIS ».
+description: Use when the user asks to prepare, publish, update or fix a QGIS plugin for the official repository (plugins.qgis.org), or asks whether their plugin "meets the QGIS rules". Checks metadata.txt (required fields, English description, icon, version), LICENSE, the release ZIP, the security scan (Bandit, detect-secrets, flake8, suspicious files), "Blocked" versions, "QGIS 4 Ready" compatibility and moderator rules, with a ready-to-run checker script.
 ---
 
-# Validation d'un plugin pour le dépôt officiel QGIS
+# Validating a plugin for the official QGIS repository
 
-Le dépôt officiel est https://plugins.qgis.org. Le dépôt d'un ZIP se fait avec un compte OSGeo, par l'utilisateur lui-même : Claude prépare et contrôle, mais ne dépose pas.
+The official repository is https://plugins.qgis.org. A ZIP is uploaded by the user themselves, with an OSGeo account: Claude prepares and checks, but does not upload.
 
-Les règles complètes, page par page, sont dans `references/regles_completes.md`. Lis ce fichier avant de dire à l'utilisateur que son plugin « respecte toutes les règles ».
+The full rules, page by page, are in `references/full_rules.md`. Read that file before telling the user that their plugin "meets all the rules".
 
-## Marche à suivre
+## Workflow
 
-1. **Contrôle automatique.** Lance le script sur le dossier du plugin ou sur le ZIP :
+1. **Automatic check.** Run the script on the plugin folder or on the ZIP:
    ```
-   python3 scripts/verifier_plugin.py CHEMIN_DU_PLUGIN_OU_DU_ZIP --outils
+   python3 scripts/check_plugin.py PLUGIN_FOLDER_OR_ZIP --tools
    ```
-   - `--outils` lance aussi Bandit, detect-secrets et flake8 s'ils sont installés. Sinon, installe-les dans un environnement virtuel du dossier temporaire : `python3 -m venv V && V/bin/pip install bandit detect-secrets flake8`, puis `--venv V`.
-   - Sur le dossier racine d'un dépôt git, le script ne contrôle que ce que `git archive` livrerait (`.gitignore` et `export-ignore` respectés). Lance-le avec le `python3` du système : le Python de QGIS-LTR sur Mac (Intel sous Rosetta) ne peut pas appeler `git`.
-   - Le script classe chaque constat en **BLOQUANT** (refus à coup sûr), **AVERTISSEMENT** (risque de refus par un modérateur, ou alerte du scan) et **INFO**. Il renvoie le code 1 s'il reste un constat bloquant.
-2. **Corrige** les constats bloquants, puis les avertissements, puis relance le script jusqu'à ce qu'il ne reste plus rien de bloquant.
-3. **Contrôles manuels** que le script ne peut pas faire (voir la liste plus bas).
-4. **Construis le ZIP** depuis le dépôt git, pas à la main : `scripts/construire_zip.sh` (git archive, fichiers de développement exclus par `.gitattributes`). Relance le script sur le ZIP obtenu.
-5. **Explique à l'utilisateur** comment déposer : https://plugins.qgis.org › Upload a plugin (première version), ou page du plugin › Add version (versions suivantes).
+   - `--tools` also runs Bandit, detect-secrets and flake8 if they are installed. Otherwise, install them in a virtual environment in a temporary folder: `python3 -m venv V && V/bin/pip install bandit detect-secrets flake8`, then pass `--venv V`.
+   - On the root folder of a git repository, the script only checks what `git archive` would ship (`.gitignore` and `export-ignore` are honoured). Run it with the system `python3`: on a Mac, the Python bundled with QGIS-LTR (Intel build under Rosetta) cannot call `git`.
+   - The script classifies each finding as **BLOCKING** (certain rejection), **WARNING** (risk of rejection by a moderator, or a scan alert) and **INFO**. It exits with code 1 while a blocking finding remains.
+   - `--author "Name"` and `--email address` also check that `author` and `email` in metadata.txt match the expected values.
+2. **Fix** the blocking findings, then the warnings, then run the script again until nothing blocking is left.
+3. **Manual checks** that the script cannot do (see the list below).
+4. **Build the ZIP** from the git repository, not by hand: `scripts/build_zip.sh` (git archive, development files excluded through `.gitattributes`). Run the script again on the resulting ZIP.
+5. **Tell the user how to upload**: https://plugins.qgis.org › Upload a plugin (first version), or the plugin page › Add version (later versions).
 
-## Auteur et contact des plugins
+## Rules that most often cause a rejection
 
-Les plugins de l'utilisateur sont publiés au nom de World Geomatic Solution. Dans `metadata.txt` :
-```
-author=World Geomatic Solution (Ouedraogo Salam)
-email=worldgeomaticsolutions@gmail.com
-```
-Reprends les mêmes lignes à la fin de `about` (« Author: … », « Email: … ») et dans la section « Auteur » du README. Le script de contrôle signale un auteur ou une adresse différents (options `--auteur` et `--email` pour un autre auteur).
+- **Required files** in a single folder at the root of the ZIP: `metadata.txt`, `__init__.py` with `classFactory(iface)`, `LICENSE` (exactly this name, no extension, a licence compatible with GPL v2 or later).
+- **metadata.txt**, required fields: `name`, `qgisMinimumVersion`, `description`, `about`, `version`, `author`, `email`, `repository`. Moderators also require valid `homepage` and `tracker`. No HTML. Short description **in English**, tags in English.
+- **Public code repository**, not a zipped file, holding the same code as the ZIP. `homepage` must describe the plugin (the repository README is accepted); any other link leads to a rejection. `tracker` = the repository's issues page.
+- **No binaries**: a plugin that uses binaries is not approved (.exe, .dll, .so, .dylib, .pyd, .sh, .bat…). .ttf/.otf fonts and other non-text files are reported as binaries: better not to bundle them.
+- **No** `__pycache__`, `.pyc`, `.git`, `__MACOSX`, hidden files or folders, generated files (`ui_*.py`, `resources_rc.py`). 25 MB at most.
+- **Security scan**: Bandit and detect-secrets **block** on a critical rule; the version stays "Blocked" and a new version (new number) must be uploaded. Flake8 and the file scan are mostly informational, but a few codes are critical (E999, E901, E902, F821, F823, F831, suspicious file).
+- **Version number** unique and increasing (MAJOR.MINOR.PATCH): the repository sorts versions by string comparison.
+- **QGIS 4**: `qgisMaximumVersion=4.99` is enough to appear in the "QGIS 4 Ready" list. `supportsQt6` no longer exists: remove the line.
+- **Icon**: PNG or JPEG, as the documentation asks (an SVG often passes, but add a PNG).
 
-## Les règles qui font échouer le plus souvent
+## Manual checks
 
-- **Fichiers obligatoires** dans un dossier unique à la racine du ZIP : `metadata.txt`, `__init__.py` avec `classFactory(iface)`, `LICENSE` (exactement ce nom, sans extension, licence compatible GPL v2 ou plus).
-- **metadata.txt**, champs obligatoires : `name`, `qgisMinimumVersion`, `description`, `about`, `version`, `author`, `email`, `repository`. Les modérateurs exigent aussi `homepage` et `tracker` valides. Pas de HTML. Description courte **en anglais**, tags en anglais.
-- **Dépôt de code public**, pas un fichier zippé, avec le même code que le ZIP. `homepage` doit décrire le plugin (README du dépôt accepté) ; tout autre lien entraîne un refus. `tracker` = page des problèmes (issues) du dépôt.
-- **Pas de binaires** : un plugin qui utilise des binaires n'est pas approuvé (.exe, .dll, .so, .dylib, .pyd, .sh, .bat…). Les polices .ttf/.otf et autres fichiers non texte sont signalés comme binaires : préfère ne pas les embarquer.
-- **Pas de** `__pycache__`, `.pyc`, `.git`, `__MACOSX`, dossiers ou fichiers cachés, fichiers générés (`ui_*.py`, `resources_rc.py`). 25 Mo au plus.
-- **Analyse de sécurité** : Bandit et detect-secrets **bloquent** sur une règle critique ; la version reste « Blocked » et il faut déposer une nouvelle version (nouveau numéro). Flake8 et l'analyse des fichiers sont surtout informatifs, mais quelques codes sont classés critiques (E999, E901, E902, F821, F823, F831, fichier suspect).
-- **Numéro de version** unique et croissant (MAJOR.MINOR.PATCH) : le dépôt trie par comparaison de chaînes.
-- **QGIS 4** : `qgisMaximumVersion=4.99` suffit pour la liste « QGIS 4 Ready ». `supportsQt6` n'existe plus : supprime la ligne.
-- **Icône** : PNG ou JPEG demandé par la documentation (un SVG passe souvent, mais ajoute un PNG).
+- The plugin installs from the ZIP and opens without crashing QGIS (moderators run random tests), on Windows as well as Linux and macOS.
+- Licences of bundled libraries and resources are respected and credited.
+- External dependencies (Python libraries to install) are stated in `about`.
+- `homepage`, `tracker` and `repository` open and are public.
+- The displayed name and the folder name do not contain the word "plugin" and do not copy an existing plugin. The folder (package) name can never change after the first release.
+- Network: use `QgsNetworkAccessManager` rather than `urllib`/`requests`.
+- Code comments in English (recommended, not blocking).
 
-## Contrôles manuels
+## Lessons learned from real plugins
 
-- Le plugin s'installe depuis le ZIP et s'ouvre sans planter QGIS (les modérateurs font des essais au hasard), sous Windows comme sous Linux et macOS.
-- Les licences des bibliothèques et ressources embarquées sont respectées et citées.
-- Les dépendances externes (bibliothèques Python à installer) sont indiquées dans `about`.
-- `homepage`, `tracker` et `repository` s'ouvrent et sont publics.
-- Le nom affiché et le nom du dossier ne contiennent pas le mot « plugin » et ne copient pas un plugin existant. Le nom du dossier (package) ne peut plus jamais changer après la première publication.
-- Réseau : utiliser `QgsNetworkAccessManager` plutôt que `urllib`/`requests`.
-- Commentaires du code en anglais (recommandé, pas bloquant).
-
-## Règles apprises sur des plugins réels
-
-- Un `try/except/pass` ou `except: continue` silencieux est signalé (B110, B112) : journalise l'erreur (`QgsMessageLog` ou `logging`).
-- `subprocess` est signalé (B404, B603, B607) : pour ouvrir un dossier ou un fichier, utilise `QDesktopServices.openUrl(QUrl.fromLocalFile(...))`.
-- `xml.etree.ElementTree` est signalé (B405, B314, avertissement) : `defusedxml` n'est pas fourni avec QGIS. Ajoute `# nosec B405` / `# nosec B314` en fin de ligne, la justification sur la ligne du dessus : après `nosec`, Bandit lit chaque mot comme un code de règle. Le dépôt ne garantit pas la prise en compte de `nosec` ; la voie officielle est un fichier `.bandit` à côté de metadata.txt (voir les règles).
-- Une police embarquée pour l'interface : remplace-la par un repli sur les polices du système (Inter si installée, sinon Helvetica Neue / Segoe UI / DejaVu Sans).
-- Ne mets ni mot de passe, ni jeton, ni clé d'API dans le code : detect-secrets bloque.
+- A silent `try/except/pass` or `except: continue` is reported (B110, B112): log the error (`QgsMessageLog` or `logging`).
+- `subprocess` is reported (B404, B603, B607): to open a folder or a file, use `QDesktopServices.openUrl(QUrl.fromLocalFile(...))`.
+- `xml.etree.ElementTree` is reported (B405, B314, warning): `defusedxml` is not shipped with QGIS. Add `# nosec B405` / `# nosec B314` at the end of the line, with the justification on the line above: after `nosec`, Bandit reads every word as a rule code. The repository does not guarantee that `nosec` is honoured; the official route is a `.bandit` file next to metadata.txt (see the rules).
+- A font bundled for the interface: replace it with a fallback on system fonts (Inter if installed, otherwise Helvetica Neue / Segoe UI / DejaVu Sans).
+- Never put a password, token or API key in the code: detect-secrets blocks.
